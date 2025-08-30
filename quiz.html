@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Quiz Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .quiz-container {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      max-width: 500px;
+      width: 100%;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .question {
+      font-size: 1.2rem;
+      margin-bottom: 15px;
+    }
+
+    .options {
+      margin-bottom: 20px;
+    }
+
+    .options label {
+      display: block;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      background: #2196F3;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background: #1976d2;
+    }
+
+    .result {
+      text-align: center;
+      font-size: 1.3rem;
+      font-weight: bold;
+      margin-top: 20px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .timer {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #d32f2f;
+      margin-bottom: 15px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <h1>Quiz Game</h1>
+    <div class="timer" id="timer">Time left: 15s</div>
+    <div id="quiz"></div>
+    <button id="nextBtn">Next</button>
+    <button id="restartBtn" class="hidden">Restart</button>
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    const quizData = [
+      {
+        type: "single",
+        question: "Which planet is known as the Red Planet?",
+        options: ["Earth", "Mars", "Jupiter", "Venus"],
+        answer: "Mars"
+      },
+      {
+        type: "multi",
+        question: "Which of the following are programming languages?",
+        options: ["HTML", "Python", "CSS", "JavaScript"],
+        answer: ["Python", "JavaScript"]
+      },
+      {
+        type: "text",
+        question: "What is the capital of France?",
+        answer: "Paris"
+      },
+      {
+        type: "single",
+        question: "Which element has the chemical symbol O?",
+        options: ["Gold", "Oxygen", "Osmium", "Ozone"],
+        answer: "Oxygen"
+      },
+      {
+        type: "text",
+        question: "Fill in the blank: The largest ocean on Earth is the ______ Ocean.",
+        answer: "Pacific"
+      }
+    ];
+
+    let questions = [];
+    let currentQuestion = 0;
+    let score = 0;
+    let timerInterval;
+    let timeLeft = 15;
+
+    const quiz = document.getElementById("quiz");
+    const nextBtn = document.getElementById("nextBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const resultDiv = document.getElementById("result");
+    const timerDiv = document.getElementById("timer");
+
+    function shuffleArray(arr) {
+      return arr.sort(() => Math.random() - 0.5);
+    }
+
+    function startQuiz() {
+      score = 0;
+      currentQuestion = 0;
+      questions = shuffleArray([...quizData]);
+      resultDiv.textContent = "";
+      nextBtn.classList.remove("hidden");
+      restartBtn.classList.add("hidden");
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      clearInterval(timerInterval);
+      timeLeft = 15;
+      timerDiv.textContent = `Time left: ${timeLeft}s`;
+      timerInterval = setInterval(updateTimer, 1000);
+
+      const q = questions[currentQuestion];
+      quiz.innerHTML = `<div class="question">${q.question}</div><div class="options"></div>`;
+      const optionsDiv = quiz.querySelector(".options");
+
+      if (q.type === "single") {
+        q.options.forEach(opt => {
+          optionsDiv.innerHTML += `
+            <label>
+              <input type="radio" name="option" value="${opt}"> ${opt}
+            </label>
+          `;
+        });
+      } else if (q.type === "multi") {
+        q.options.forEach(opt => {
+          optionsDiv.innerHTML += `
+            <label>
+              <input type="checkbox" value="${opt}"> ${opt}
+            </label>
+          `;
+        });
+      } else if (q.type === "text") {
+        optionsDiv.innerHTML = `
+          <input type="text" id="textAnswer" placeholder="Type your answer">
+        `;
+      }
+    }
+
+    function updateTimer() {
+      timeLeft--;
+      timerDiv.textContent = `Time left: ${timeLeft}s`;
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        nextQuestion(); // move automatically
+      }
+    }
+
+    function checkAnswer() {
+      const q = questions[currentQuestion];
+      let userAnswer;
+
+      if (q.type === "single") {
+        const selected = quiz.querySelector("input[name='option']:checked");
+        if (selected) userAnswer = selected.value;
+        if (userAnswer === q.answer) score++;
+      } 
+      else if (q.type === "multi") {
+        const selected = Array.from(quiz.querySelectorAll("input[type='checkbox']:checked")).map(cb => cb.value);
+        if (selected.sort().toString() === q.answer.sort().toString()) {
+          score++;
+        }
+      } 
+      else if (q.type === "text") {
+        const input = document.getElementById("textAnswer").value.trim();
+        if (input.toLowerCase() === q.answer.toLowerCase()) {
+          score++;
+        }
+      }
+    }
+
+    function nextQuestion() {
+      checkAnswer();
+      currentQuestion++;
+
+      if (currentQuestion < questions.length) {
+        loadQuestion();
+      } else {
+        clearInterval(timerInterval);
+        quiz.innerHTML = "";
+        nextBtn.classList.add("hidden");
+        restartBtn.classList.remove("hidden");
+        timerDiv.textContent = "";
+        resultDiv.textContent = `🎉 You scored ${score} out of ${questions.length}`;
+      }
+    }
+
+    nextBtn.addEventListener("click", () => {
+      clearInterval(timerInterval);
+      nextQuestion();
+    });
+
+    restartBtn.addEventListener("click", startQuiz);
+
+    startQuiz();
+  </script>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stopwatch App</title>
+  <style>
+    body {
+      font-family: 'Courier New', monospace;
+      background: #0d0d0d;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      color: #fff;
+    }
+
+    .container {
+      background: #1a1a1a;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+      text-align: center;
+      width: 360px;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      font-size: 1.8rem;
+      color: #00eaff;
+      text-shadow: 0 0 10px #00eaff;
+    }
+
+    .time {
+      font-size: 2.8rem;
+      margin: 20px 0;
+      font-weight: bold;
+      color: #00ff99;
+      text-shadow: 0 0 15px #00ff99, 0 0 25px #00ff99;
+      letter-spacing: 2px;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    button {
+      flex: 1 1 45%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+      color: white;
+      text-shadow: 0 0 5px black;
+    }
+
+    button.start { background: #00c853; box-shadow: 0 0 10px #00c853; }
+    button.start:hover { background: #00e676; box-shadow: 0 0 15px #00e676; }
+
+    button.pause { background: #ff9800; box-shadow: 0 0 10px #ff9800; }
+    button.pause:hover { background: #ffb74d; box-shadow: 0 0 15px #ffb74d; }
+
+    button.reset { background: #f44336; box-shadow: 0 0 10px #f44336; }
+    button.reset:hover { background: #ef5350; box-shadow: 0 0 15px #ef5350; }
+
+    button.lap { background: #2196F3; box-shadow: 0 0 10px #2196F3; }
+    button.lap:hover { background: #42a5f5; box-shadow: 0 0 15px #42a5f5; }
+
+    .laps {
+      text-align: left;
+      max-height: 200px;
+      overflow-y: auto;
+      margin-top: 10px;
+      border-top: 1px solid #333;
+      padding-top: 10px;
+    }
+
+    .laps h3 {
+      margin-bottom: 5px;
+      font-size: 1.1rem;
+      color: #00eaff;
+      text-shadow: 0 0 8px #00eaff;
+    }
+
+    .lap-time {
+      font-size: 0.95rem;
+      padding: 5px;
+      border-bottom: 1px solid #333;
+      color: #ddd;
+    }
+
+    .fastest {
+      color: #00ff99;
+      font-weight: bold;
+      text-shadow: 0 0 10px #00ff99;
+    }
+
+    .slowest {
+      color: #ff4444;
+      font-weight: bold;
+      text-shadow: 0 0 10px #ff4444;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Stopwatch</h1>
+    <div class="time" id="display">00:00:00.00</div>
+    <div class="buttons">
+      <button class="start" id="startBtn">Start</button>
+      <button class="pause" id="pauseBtn" disabled>Pause</button>
+      <button class="reset" id="resetBtn" disabled>Reset</button>
+      <button class="lap" id="lapBtn" disabled>Lap</button>
+    </div>
+    <div class="laps" id="laps">
+      <h3>Laps</h3>
+    </div>
+  </div>
+
+  <script>
+    let startTime = 0;
+    let elapsedTime = 0;
+    let timerInterval;
+    let running = false;
+    let lapCount = 0;
+    let lapTimes = [];
+
+    const display = document.getElementById("display");
+    const startBtn = document.getElementById("startBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const lapBtn = document.getElementById("lapBtn");
+    const laps = document.getElementById("laps");
+
+    function formatTime(ms) {
+      let totalSeconds = Math.floor(ms / 1000);
+      let hours = Math.floor(totalSeconds / 3600);
+      let minutes = Math.floor((totalSeconds % 3600) / 60);
+      let seconds = totalSeconds % 60;
+      let centiseconds = Math.floor((ms % 1000) / 10);
+
+      return (
+        String(hours).padStart(2, '0') + ":" +
+        String(minutes).padStart(2, '0') + ":" +
+        String(seconds).padStart(2, '0') + "." +
+        String(centiseconds).padStart(2, '0')
+      );
+    }
+
+    function updateTime() {
+      elapsedTime = Date.now() - startTime;
+      display.textContent = formatTime(elapsedTime);
+    }
+
+    function updateLapHighlights() {
+      const lapDivs = laps.querySelectorAll(".lap-time");
+      if (lapTimes.length < 2) return;
+
+      let fastest = Math.min(...lapTimes);
+      let slowest = Math.max(...lapTimes);
+
+      lapDivs.forEach((div, i) => {
+        div.classList.remove("fastest", "slowest");
+        if (lapTimes[i] === fastest) {
+          div.classList.add("fastest");
+        }
+        if (lapTimes[i] === slowest) {
+          div.classList.add("slowest");
+        }
+      });
+    }
+
+    startBtn.addEventListener("click", () => {
+      if (!running) {
+        startTime = Date.now() - elapsedTime;
+        timerInterval = setInterval(updateTime, 10);
+        running = true;
+
+        startBtn.disabled = true;
+        pauseBtn.disabled = false;
+        resetBtn.disabled = false;
+        lapBtn.disabled = false;
+      }
+    });
+
+    pauseBtn.addEventListener("click", () => {
+      clearInterval(timerInterval);
+      running = false;
+
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+    });
+
+    resetBtn.addEventListener("click", () => {
+      clearInterval(timerInterval);
+      running = false;
+      elapsedTime = 0;
+      display.textContent = "00:00:00.00";
+      laps.innerHTML = "<h3>Laps</h3>";
+      lapCount = 0;
+      lapTimes = [];
+
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+      resetBtn.disabled = true;
+      lapBtn.disabled = true;
+    });
+
+    lapBtn.addEventListener("click", () => {
+      lapCount++;
+      lapTimes.push(elapsedTime);
+
+      const lapTime = document.createElement("div");
+      lapTime.className = "lap-time";
+      lapTime.textContent = `Lap ${lapCount}: ${formatTime(elapsedTime)}`;
+      laps.appendChild(lapTime);
+      laps.scrollTop = laps.scrollHeight;
+
+      updateLapHighlights();
+    });
+  </script>
+</body>
+</html>
